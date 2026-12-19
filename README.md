@@ -10,9 +10,14 @@ Unlike traditional merge tools, MergeGuard aims to compare candidate resolutions
 - Automatic merge conflict detection
 - Structured conflict status output
 - Automated unit tests
+- Python AST-based structural analysis
+- Detection of added, removed and modified functions
+- Detection of class and import additions and removals
+- Identification of overlapping function changes
+- Python syntax error detection
+- Detection of formatting-only function changes
 
 ## Planned Features
-- Python AST analysis
 - AI-assisted conflict resolution
 - Candidate comparison
 - Isolated test execution
@@ -21,14 +26,26 @@ Unlike traditional merge tools, MergeGuard aims to compare candidate resolutions
 ## Getting Started
 Create a Python virtual environment and install the dependencies from `requirements.txt`.
 Run MergeGuard using:
-
+```bash
 `python -m backend.main /path/to/repository`
-
+```
 To inspect the conflicting source code:
 ```bash
 python -m backend.main /path/to/repository --details
 ```
+### Structural Analysis
 
+Analyse Python merge conflicts:
+
+```bash
+python -m backend.main /path/to/repository --analyze
+```
+
+Combine source extraction and structural analysis:
+
+```bash
+python -m backend.main /path/to/repository --details --analyze
+```
 ## Testing
 `python -m pytest -v`
 
