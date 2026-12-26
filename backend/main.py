@@ -4,6 +4,8 @@ import json
 from backend.core.conflict_detector import ConflictDetector
 from backend.core.conflict_extractor import ConflictExtractor
 from backend.core.ast_analyzer import ASTAnalyzer
+from backend.core.resolution_engine import ResolutionEngine
+from backend.services.gemini_service import GeminiService
 
 
 def main():
@@ -22,17 +24,37 @@ def main():
     parser.add_argument(
         "--analyze",
         action="store_true",
-        help="Perform structural analysis of Python conflicts"
+        help="Perform structural analysis"
+    )
+
+    parser.add_argument(
+        "--resolve",
+        action="store_true",
+        help="Generate AI resolution candidates"
+    )
+
+    parser.add_argument(
+        "--approve-ai",
+        action="store_true",
+        help="Allow source code to be sent to Gemini"
     )
 
     args = parser.parse_args()
 
+    if args.resolve and not args.approve_ai:
+        parser.error("--resolve requires --approve-ai")
+
     detector = ConflictDetector(args.repo_path)
     result = detector.get_status()
 
-    if args.details or args.analyze:
+    if args.details or args.analyze or args.resolve:
         extractor = ConflictExtractor(args.repo_path)
         conflicts = extractor.extract_conflicts()
+
+        python_conflicts = [
+            conflict for conflict in conflicts
+            if conflict["file_path"].endswith(".py")
+        ]
 
         if args.details:
             result["conflicts"] = conflicts
@@ -42,9 +64,33 @@ def main():
 
             result["analysis"] = [
                 analyzer.analyze_conflict(conflict)
-                for conflict in conflicts
-                if conflict["file_path"].endswith(".py")
+                for conflict in python_conflicts
             ]
+
+        if args.resolve:
+            result["resolutions"] = []
+
+            if python_conflicts:
+                service = GeminiService()
+                engine = ResolutionEngine(service)
+
+                for conflict in python_conflicts:
+                    try:
+                        candidates = engine.generate_candidates(
+                            conflict,
+                            approved=args.approve_ai
+                        )
+
+                        result["resolutions"].append({
+                            "file_path": conflict["file_path"],
+                            "candidates": candidates
+                        })
+
+                    except Exception as error:
+                        result["resolutions"].append({
+                            "file_path": conflict["file_path"],
+                            "error": str(error)
+                        })
 
     print(json.dumps(result, indent=4))
 

@@ -16,6 +16,12 @@ Unlike traditional merge tools, MergeGuard aims to compare candidate resolutions
 - Identification of overlapping function changes
 - Python syntax error detection
 - Detection of formatting-only function changes
+- Gemini-powered merge conflict resolution
+- Multiple AI-generated resolution candidates
+- Candidate explanations and risk identification
+- Automated candidate syntax checks
+- Explicit consent before external AI processing
+- Mocked AI testing without API usage
 
 ## Planned Features
 - AI-assisted conflict resolution
@@ -27,7 +33,7 @@ Unlike traditional merge tools, MergeGuard aims to compare candidate resolutions
 Create a Python virtual environment and install the dependencies from `requirements.txt`.
 Run MergeGuard using:
 ```bash
-`python -m backend.main /path/to/repository`
+python -m backend.main /path/to/repository
 ```
 To inspect the conflicting source code:
 ```bash
@@ -46,6 +52,33 @@ Combine source extraction and structural analysis:
 ```bash
 python -m backend.main /path/to/repository --details --analyze
 ```
+### AI Conflict Resolution
+
+Install the project dependencies and copy the example
+environment file:
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+Configure your Gemini API key and model inside `.env`.
+
+Generate resolution candidates:
+
+```bash
+python -m backend.main /path/to/repository --resolve --approve-ai
+```
+
+### Privacy
+
+Conflict detection, extraction and AST analysis run locally.
+
+AI resolution requires explicit approval because conflicting
+source code is transmitted to Google's Gemini API.
+
+Generated candidates are suggestions and do not automatically
+modify repository files.
 ## Testing
 `python -m pytest -v`
 
