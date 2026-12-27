@@ -6,7 +6,7 @@ from backend.core.conflict_extractor import ConflictExtractor
 from backend.core.ast_analyzer import ASTAnalyzer
 from backend.core.resolution_engine import ResolutionEngine
 from backend.services.gemini_service import GeminiService
-
+from backend.core.ranking_engine import RankingEngine
 
 def main():
     parser = argparse.ArgumentParser(
@@ -73,7 +73,7 @@ def main():
             if python_conflicts:
                 service = GeminiService()
                 engine = ResolutionEngine(service)
-
+                ranker = RankingEngine()
                 for conflict in python_conflicts:
                     try:
                         candidates = engine.generate_candidates(
@@ -81,9 +81,13 @@ def main():
                             approved=args.approve_ai
                         )
 
+                        ranked_candidates = ranker.rank(
+                                conflict, candidates
+                        )
+
                         result["resolutions"].append({
                             "file_path": conflict["file_path"],
-                            "candidates": candidates
+                            "candidates": ranked_candidates
                         })
 
                     except Exception as error:

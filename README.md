@@ -24,7 +24,6 @@ Unlike traditional merge tools, MergeGuard aims to compare candidate resolutions
 - Mocked AI testing without API usage
 
 ## Planned Features
-- AI-assisted conflict resolution
 - Candidate comparison
 - Isolated test execution
 - Interactive dashboard
