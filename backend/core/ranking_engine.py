@@ -11,7 +11,6 @@ class RankingEngine:
         results = []
 
         for candidate in candidates:
-
             evaluation = self.evaluator.evaluate(
                 conflict, candidate
             )
@@ -51,5 +50,52 @@ class RankingEngine:
 
             previous_score = score
             previous_rank = result["rank"]
+
+        return results
+
+    def rank_validated(self, candidates):
+
+        priorities = {
+            "passed": 3,
+            "failed": 1
+        }
+
+        results = sorted(
+            candidates,
+            key=lambda candidate: (
+                candidate["evaluation"]["eligible"],
+                priorities.get(
+                    candidate.get("validation", {}).get("status"),
+                    2
+                ),
+                candidate["evaluation"]["score"] or 0
+            ),
+            reverse=True
+        )
+
+        previous_key = None
+        previous_rank = None
+
+        for position, candidate in enumerate(results, start=1):
+
+            if not candidate["evaluation"]["eligible"]:
+                candidate["validation_rank"] = None
+                continue
+
+            key = (
+                priorities.get(
+                    candidate.get("validation", {}).get("status"),
+                    2
+                ),
+                candidate["evaluation"]["score"]
+            )
+
+            if key == previous_key:
+                candidate["validation_rank"] = previous_rank
+            else:
+                candidate["validation_rank"] = position
+
+            previous_key = key
+            previous_rank = candidate["validation_rank"]
 
         return results

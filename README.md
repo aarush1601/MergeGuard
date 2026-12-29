@@ -22,9 +22,15 @@ Unlike traditional merge tools, MergeGuard aims to compare candidate resolutions
 - Automated candidate syntax checks
 - Explicit consent before external AI processing
 - Mocked AI testing without API usage
+- Independent local evaluation of AI-generated candidates
+- AST-based function change preservation analysis
+- Detection of unrelated function modifications
+- Overlapping function change detection
+- Candidate scoring with detailed breakdowns
+- Automatic candidate ranking with tie handling
+- Manual review requirements
 
 ## Planned Features
-- Candidate comparison
 - Isolated test execution
 - Interactive dashboard
 
@@ -80,6 +86,57 @@ Generated candidates are suggestions and do not automatically
 modify repository files.
 ## Testing
 `python -m pytest -v`
+
+### Candidate Evaluation
+
+MergeGuard independently evaluates generated candidates
+using a heuristic scoring system out of 100:
+
+- Syntax validity: 30 points
+- OURS change preservation: 25 points
+- THEIRS change preservation: 25 points
+- Structural integrity: 20 points
+
+Candidates with equal scores receive equal ranks.
+Invalid candidates are excluded from ranking.
+
+Scores measure structural preservation, not functional
+correctness. All candidates require manual review.
+
+The current evaluator focuses on top-level Python
+functions and does not fully evaluate class methods,
+imports or global variables.
+
+### Functional Validation
+
+MergeGuard evaluates resolution candidates inside
+restricted Docker containers using temporary
+repository snapshots.
+
+Features:
+- Independent candidate execution
+- Python unittest discovery
+- Execution timeout protection
+- CPU, memory and process restrictions
+- Disabled container networking
+- Read-only repository snapshots
+- Validation-aware candidate ranking
+
+Usage:
+
+    python -m backend.main examples/demo_repo --resolve --approve-ai --validate
+
+Requirements:
+- Docker Desktop or Docker Engine
+- python:3.14-slim Docker image
+
+Current limitations:
+- Supports controlled Python repositories using unittest.
+- External project dependencies are not supported.
+- Test results do not guarantee functional correctness.
+- Docker isolation and test reporting require further
+  hardening before executing arbitrary untrusted code.
+- All resolutions require manual developer review.
 
 ## Project Status
 Early development — MVP in progress.

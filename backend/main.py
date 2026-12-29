@@ -5,49 +5,37 @@ from backend.core.conflict_detector import ConflictDetector
 from backend.core.conflict_extractor import ConflictExtractor
 from backend.core.ast_analyzer import ASTAnalyzer
 from backend.core.resolution_engine import ResolutionEngine
-from backend.services.gemini_service import GeminiService
 from backend.core.ranking_engine import RankingEngine
+from backend.core.validation_engine import ValidationEngine
+from backend.services.gemini_service import GeminiService
+
 
 def main():
+
     parser = argparse.ArgumentParser(
         description="MergeGuard conflict analysis tool"
     )
 
     parser.add_argument("repo_path")
-
-    parser.add_argument(
-        "--details",
-        action="store_true",
-        help="Show conflicting code versions"
-    )
-
-    parser.add_argument(
-        "--analyze",
-        action="store_true",
-        help="Perform structural analysis"
-    )
-
-    parser.add_argument(
-        "--resolve",
-        action="store_true",
-        help="Generate AI resolution candidates"
-    )
-
-    parser.add_argument(
-        "--approve-ai",
-        action="store_true",
-        help="Allow source code to be sent to Gemini"
-    )
+    parser.add_argument("--details", action="store_true")
+    parser.add_argument("--analyze", action="store_true")
+    parser.add_argument("--resolve", action="store_true")
+    parser.add_argument("--approve-ai", action="store_true")
+    parser.add_argument("--validate", action="store_true")
 
     args = parser.parse_args()
 
     if args.resolve and not args.approve_ai:
         parser.error("--resolve requires --approve-ai")
 
+    if args.validate and not args.resolve:
+        parser.error("--validate requires --resolve")
+
     detector = ConflictDetector(args.repo_path)
     result = detector.get_status()
 
     if args.details or args.analyze or args.resolve:
+
         extractor = ConflictExtractor(args.repo_path)
         conflicts = extractor.extract_conflicts()
 
@@ -68,13 +56,21 @@ def main():
             ]
 
         if args.resolve:
+
             result["resolutions"] = []
 
             if python_conflicts:
+
                 service = GeminiService()
                 engine = ResolutionEngine(service)
                 ranker = RankingEngine()
+
+                validator = (
+                    ValidationEngine() if args.validate else None
+                )
+
                 for conflict in python_conflicts:
+
                     try:
                         candidates = engine.generate_candidates(
                             conflict,
@@ -82,8 +78,22 @@ def main():
                         )
 
                         ranked_candidates = ranker.rank(
-                                conflict, candidates
+                            conflict, candidates
                         )
+
+                        if validator:
+
+                            for candidate in ranked_candidates:
+
+                                candidate["validation"] = validator.validate(
+                                    args.repo_path,
+                                    conflict,
+                                    candidate
+                                )
+
+                            ranked_candidates = ranker.rank_validated(
+                                ranked_candidates
+                            )
 
                         result["resolutions"].append({
                             "file_path": conflict["file_path"],
@@ -91,6 +101,7 @@ def main():
                         })
 
                     except Exception as error:
+
                         result["resolutions"].append({
                             "file_path": conflict["file_path"],
                             "error": str(error)

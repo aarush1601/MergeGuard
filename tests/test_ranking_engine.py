@@ -101,3 +101,75 @@ def test_independent_changes():
     assert results[0]["rank"] == 1
     assert results[1]["rank"] == 2
     assert results[2]["rank"] == 2
+
+def test_passed_candidate_ranked_first():
+
+    candidates = [
+        {
+            "name": "A",
+            "evaluation": {"eligible": True, "score": 100},
+            "validation": {"status": "failed"}
+        },
+        {
+            "name": "B",
+            "evaluation": {"eligible": True, "score": 75},
+            "validation": {"status": "passed"}
+        }
+    ]
+
+    results = RankingEngine().rank_validated(candidates)
+
+    assert results[0]["name"] == "B"
+    assert results[0]["validation_rank"] == 1
+
+
+def test_unverified_ranked_above_failed():
+
+    candidates = [
+        {
+            "name": "A",
+            "evaluation": {"eligible": True, "score": 100},
+            "validation": {"status": "failed"}
+        },
+        {
+            "name": "B",
+            "evaluation": {"eligible": True, "score": 50},
+            "validation": {"status": "unavailable"}
+        }
+    ]
+
+    results = RankingEngine().rank_validated(candidates)
+
+    assert results[0]["name"] == "B"
+
+
+def test_validation_rank_tie():
+
+    candidates = [
+        {
+            "name": name,
+            "evaluation": {"eligible": True, "score": 75},
+            "validation": {"status": "passed"}
+        }
+        for name in ["A", "B"]
+    ]
+
+    results = RankingEngine().rank_validated(candidates)
+
+    assert results[0]["validation_rank"] == 1
+    assert results[1]["validation_rank"] == 1
+
+
+def test_ineligible_validation_rank():
+
+    candidates = [
+        {
+            "name": "Invalid",
+            "evaluation": {"eligible": False, "score": 0},
+            "validation": {"status": "skipped"}
+        }
+    ]
+
+    results = RankingEngine().rank_validated(candidates)
+
+    assert results[0]["validation_rank"] is None
