@@ -7,3 +7,6 @@ __pycache__/
 node_modules/
 dist/
 examples/demo_repo/
+.mergeguard/
+examples/staging_demo/
+examples/rollback_demo/

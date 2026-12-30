@@ -138,6 +138,58 @@ Current limitations:
   hardening before executing arbitrary untrusted code.
 - All resolutions require manual developer review.
 
+## Safe Resolution Management
+
+MergeGuard supports manually approved conflict resolution with persistent backups and Git-aware rollback.
+
+### Features
+
+- Interactive candidate selection and code review.
+- Explicit approval before applying or staging changes.
+- SHA-256 integrity checks and stale conflict detection.
+- Automatic backups of original conflicted files.
+- Restoration of original Git index entries.
+- Persistent resolution history using local JSON storage.
+- Rollback of both staged and unstaged resolutions.
+
+### Interactive Resolution
+
+```bash
+python -m backend.main /path/to/repo --resolve --approve-ai --validate --interactive
+```
+
+Review the generated candidates, select a resolution and explicitly confirm application and staging.
+
+### Resolution History
+
+```bash
+python -m backend.main /path/to/repo --history
+```
+
+### Rollback
+
+```bash
+python -m backend.main /path/to/repo --rollback RESOLUTION_ID
+```
+
+Backups and resolution records are stored locally inside `.mergeguard/`.
+
+### Testing
+
+```bash
+python -m pytest tests/ -v
+```
+
+The project currently contains 80 passing automated tests covering conflict detection, AST analysis, candidate generation, structural ranking, Docker validation, backup management and resolution rollback.
+
+### Current Limitations
+
+- Resolution management currently supports ordinary Python files during standard two-branch merges.
+- Structural scores and passing tests do not guarantee semantic correctness.
+- File, index and metadata updates are not fully transactional.
+- Concurrent Git operations are not fully protected against.
+- MergeGuard remains an experimental prototype intended for trusted test repositories.
+
 ## Project Status
 Early development — MVP in progress.
 
